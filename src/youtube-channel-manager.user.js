@@ -273,11 +273,7 @@
       handleBlockClick(linkEl);
     });
 
-    if (linkEl.nextSibling) {
-      linkEl.parentNode.insertBefore(blockLink, linkEl.nextSibling);
-    } else {
-      linkEl.parentNode.appendChild(blockLink);
-    }
+    linkEl.parentNode.insertBefore(blockLink, linkEl.nextSibling);
   }
 
   function scanAndInjectBlockLinks() {
@@ -331,34 +327,10 @@
 
   /* ==================== US4 - YOUTUBE CATEGORIZATION ==================== */
 
-  function getPlayerResponse() {
-    try {
-      var scripts = document.querySelectorAll('script');
-      for (var i = 0; i < scripts.length; i++) {
-        var text = scripts[i].textContent;
-        if (text.includes('ytInitialPlayerResponse')) {
-          var match = text.match(/ytInitialPlayerResponse\s*=\s*({[\s\S]*?});/);
-          if (match) {
-            return JSON.parse(match[1]);
-          }
-        }
-      }
-    } catch (e) {
-      debugLog('getPlayerResponse error:', e);
-    }
-    return null;
-  }
-
   function extractWatchPageChannelInfo() {
     var id = '';
     var handle = '';
     var name = '';
-
-    var response = getPlayerResponse();
-    if (response && response.videoDetails) {
-      id = response.videoDetails.channelId || '';
-      name = response.videoDetails.author || '';
-    }
 
     var handleEl = document.querySelector('#channel-handle yt-formatted-string');
     if (handleEl) {
@@ -549,6 +521,18 @@
       if (channelEl.classList.contains('ytcm-processed-cat')) return;
       channelEl.classList.add('ytcm-processed-cat');
 
+      var blockLink = document.createElement('a');
+      blockLink.className = 'ytcm-block-link';
+      blockLink.textContent = '\u26D4';
+      blockLink.href = '#';
+      blockLink.title = 'Block this channel';
+      blockLink.addEventListener('click', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        handleBlockClick(channelEl);
+      });
+      channelEl.parentNode.insertBefore(blockLink, channelEl.nextSibling);
+
       var catLink = document.createElement('a');
       catLink.className = 'ytcm-categorize-link';
       catLink.textContent = '\uD83D\uDCDC';
@@ -564,12 +548,7 @@
         }
         showCategorizePopup(info, catLink);
       });
-
-      if (channelEl.nextSibling) {
-        channelEl.parentNode.insertBefore(catLink, channelEl.nextSibling);
-      } else {
-        channelEl.parentNode.appendChild(catLink);
-      }
+      channelEl.parentNode.insertBefore(catLink, blockLink.nextSibling);
     } catch (e) {
       debugLog('setupCategorization error:', e);
     }
@@ -1206,6 +1185,32 @@
     }
   }
 
+  /* ==================== CONFIG BUTTON IN YOUTUBE HEADER ==================== */
+
+  function injectConfigButton() {
+    var btn = document.getElementById('ytcm-config-btn');
+    if (btn) return;
+
+    var container = document.querySelector('#masthead yt-logo') || document.querySelector('#masthead #logo');
+    if (!container) {
+      setTimeout(injectConfigButton, 1000);
+      return;
+    }
+
+    btn = document.createElement('a');
+    btn.id = 'ytcm-config-btn';
+    btn.textContent = '\u2699';
+    btn.href = '#';
+    btn.title = 'YouTube Channel Manager';
+    btn.style.cssText = 'cursor:pointer;font-size:20px;margin-left:12px;text-decoration:none;display:inline-flex;align-items:center;';
+    btn.addEventListener('click', function (e) {
+      e.preventDefault();
+      showConfigScreen();
+    });
+
+    container.parentNode.appendChild(btn);
+  }
+
   /* ==================== MUTATION OBSERVER ==================== */
 
   var observer = null;
@@ -1249,6 +1254,7 @@
 
   function init() {
     injectStyles();
+    injectConfigButton();
     setupMutationObserver();
 
     setTimeout(function () {

@@ -1,4 +1,4 @@
 <!-- SPECKIT START -->
-For additional context about technologies to be used, project structure,
-shell commands, and other important information, read the current plan
+Current plan: specs/001-youtube-channel-manager/plan.md
+Design artifacts: specs/001-youtube-channel-manager/research.md, specs/001-youtube-channel-manager/data-model.md
 <!-- SPECKIT END -->
