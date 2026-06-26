@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         YouTube Channel Manager
 // @namespace    https://github.com/
-// @version      0.1.0
+// @version      0.1.1
 // @description  Manage YouTube channels with categories, blocking, and organized lists
 // @match        https://www.youtube.com/*
 // @grant        GM_setValue
