@@ -1,4 +1,4 @@
 <!-- SPECKIT START -->
-Current plan: specs/001-youtube-channel-manager/plan.md
-Design artifacts: specs/001-youtube-channel-manager/research.md, specs/001-youtube-channel-manager/data-model.md
+Current plan: specs/003-convert-to-extension/plan.md
+Design artifacts: specs/003-convert-to-extension/research.md, specs/003-convert-to-extension/data-model.md
 <!-- SPECKIT END -->

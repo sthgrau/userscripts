@@ -1,15 +1,9 @@
 // ==UserScript==
 // @name         YouTube Channel Manager
 // @namespace    https://github.com/
-// @version      0.1.1
+// @version      0.1.2
 // @description  Manage YouTube channels with categories, blocking, and organized lists
 // @match        https://www.youtube.com/*
-// @grant        GM_setValue
-// @grant        GM_getValue
-// @grant        GM_deleteValue
-// @grant        GM_notification
-// @grant        GM_openInTab
-// @grant        GM_registerMenuCommand
 // ==/UserScript==
 
 (function () {
@@ -18,69 +12,66 @@
   const DATA_KEY = 'yt_cm_data';
   const META_KEY = 'yt_cm_meta';
 
-  /* ==================== STORAGE MODULE ==================== */
-
-  function getDefaultData() {
-    return { categories: ['Block'], lists: { Block: [] }, version: 1 };
-  }
+  console.log(
+    '%c YouTube Channel Manager %c v0.1.2 loaded ',
+    'background:#065fd4;color:#fff;font-weight:bold;padding:2px 4px;border-radius:2px 0 0 2px;',
+    'background:#333;color:#fff;padding:2px 4px;border-radius:0 2px 2px 0;'
+  );
+  console.log('Look for: ⚙️ gear button near YouTube logo, ⛔/📜 links next to channel names');
+  console.log('Bookmarklets — add these as bookmark URLs:');
+  console.log('  Config:  javascript:void((function(){var s=document.createElement("script");s.textContent="("+window.__ytChannelManager.openConfig.toString()+")()";document.body.appendChild(s);})())');
+  console.log('  Opener:  javascript:void((function(){var s=document.createElement("script");s.textContent="("+window.__ytChannelManager.openChannelPicker.toString()+")()";document.body.appendChild(s);})())');
+  console.log('Open console ➤ Application ➤ Local Storage ➤ youtube.com to see stored data (keys: yt_cm_data, yt_cm_meta)');
 
   function loadData() {
     try {
-      const raw = GM_getValue(DATA_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (parsed && typeof parsed === 'object') return parsed;
-      }
+      var raw = localStorage.getItem(DATA_KEY);
+      if (raw) return JSON.parse(raw);
     } catch (e) {
-      console.warn('ytcm: Failed to load data:', e);
+      console.warn('ytcm: loadData error:', e);
     }
-    return getDefaultData();
+    return { categories: ['Block'], lists: { Block: [] }, version: 1 };
   }
 
   function saveData(data) {
     try {
-      GM_setValue(DATA_KEY, JSON.stringify(data));
+      localStorage.setItem(DATA_KEY, JSON.stringify(data));
     } catch (e) {
-      console.warn('ytcm: Failed to save data:', e);
+      console.warn('ytcm: saveData error:', e);
     }
   }
 
   function loadMeta() {
     try {
-      const raw = GM_getValue(META_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (parsed && typeof parsed === 'object') return parsed;
-      }
+      var raw = localStorage.getItem(META_KEY);
+      if (raw) return JSON.parse(raw);
     } catch (e) {
-      console.warn('ytcm: Failed to load meta:', e);
+      console.warn('ytcm: loadMeta error:', e);
     }
     return { lastOpened: '', debug: false };
   }
 
   function saveMeta(meta) {
     try {
-      GM_setValue(META_KEY, JSON.stringify(meta));
+      localStorage.setItem(META_KEY, JSON.stringify(meta));
     } catch (e) {
-      console.warn('ytcm: Failed to save meta:', e);
+      console.warn('ytcm: saveMeta error:', e);
     }
   }
-
-  /* ==================== DATA MODEL HELPERS ==================== */
 
   function createChannelRecord(id, handle, name) {
     if (!id || typeof id !== 'string') throw new Error('Channel ID is required');
     if (!handle || typeof handle !== 'string') throw new Error('Channel handle is required');
     if (!name || typeof name !== 'string') throw new Error('Channel name is required');
     if (!handle.startsWith('@')) throw new Error('Handle must start with @');
-    return { id, handle, name };
+    return { id: id, handle: handle, name: name };
   }
 
   function deduplicateChannels(channels) {
-    const seen = new Set();
+    var seen = {};
     return channels.filter(function (ch) {
-      if (seen.has(ch.id)) return false;
-      seen.add(ch.id);
+      if (seen[ch.id]) return false;
+      seen[ch.id] = true;
       return true;
     });
   }
@@ -96,8 +87,6 @@
     });
   }
 
-  /* ==================== "ALL" LIST COMPUTATION ==================== */
-
   function computeAllList(data) {
     var all = [];
     Object.keys(data.lists).forEach(function (cat) {
@@ -107,17 +96,13 @@
     return deduplicateChannels(all);
   }
 
-  /* ==================== DEBUG LOGGING ==================== */
-
   function debugLog() {
-    var meta = loadMeta();
-    if (!meta.debug) return;
     try {
+      var meta = loadMeta();
+      if (!meta.debug) return;
       Function.prototype.apply.call(console.debug, console, arguments);
     } catch (e) {}
   }
-
-  /* ==================== CSS INJECTION ==================== */
 
   function injectStyles() {
     var style = document.getElementById('ytcm-styles');
@@ -177,8 +162,6 @@
       '.ytcm-btn-bar{display:flex;gap:8px;margin-top:16px;}';
     document.head.appendChild(style);
   }
-
-  /* ==================== US1 - BLOCK CHANNELS ==================== */
 
   function extractChannelInfoFromLink(linkEl) {
     var name = (linkEl.textContent || '').trim();
@@ -324,8 +307,6 @@
       debugLog('hideBlockedVideos error:', e);
     }
   }
-
-  /* ==================== US4 - YOUTUBE CATEGORIZATION ==================== */
 
   function extractWatchPageChannelInfo() {
     var id = '';
@@ -554,8 +535,6 @@
     }
   }
 
-  /* ==================== US2 - CONFIGURATION SCREEN ==================== */
-
   var configOverlay = null;
   var activeTab = null;
   var sortStates = {};
@@ -701,8 +680,6 @@
     renderTabs(tabBar, content);
   }
 
-  /* ---------- Categories Tab ---------- */
-
   function renderCategoriesTab(target, tabBar, content, tabs, tabContentMap) {
     var data = loadData();
     var categories = data.categories
@@ -807,7 +784,7 @@
     }
   }
 
-  function performCategoryDeletion(cats, tabBar, content, tabs, tabContentMap) {
+  function performCategoryDeletion(cats) {
     var data = loadData();
     cats.forEach(function (cat) {
       var channels = data.lists[cat] || [];
@@ -827,29 +804,13 @@
 
   var pendingBlockDelete = null;
 
-  function performBlockDeletion(tabBar, content, tabs, tabContentMap) {
+  function performBlockDeletion() {
     if (pendingBlockDelete) {
       clearTimeout(pendingBlockDelete);
       pendingBlockDelete = null;
     }
 
-    try {
-      GM_notification({
-        title: 'Block List Deleted',
-        text: 'Block list will be permanently deleted in 5 seconds. Click to undo.',
-        timeout: 5000,
-        onclick: undoBlockDelete
-      });
-    } catch (e) {
-      console.warn('ytcm: GM_notification failed, deleting immediately:', e);
-      var data = loadData();
-      data.categories = data.categories.filter(function (c) { return c !== 'Block'; });
-      delete data.lists['Block'];
-      saveData(data);
-      rebuildConfigUI();
-      return;
-    }
-
+    alert('Block list will be permanently deleted in 5 seconds.');
     pendingBlockDelete = setTimeout(function () {
       var data = loadData();
       data.categories = data.categories.filter(function (c) { return c !== 'Block'; });
@@ -857,23 +818,9 @@
       saveData(data);
       pendingBlockDelete = null;
       rebuildConfigUI();
-      try {
-        GM_notification('Block list permanently deleted.');
-      } catch (e) {}
+      console.log('ytcm: Block list permanently deleted.');
     }, 5000);
   }
-
-  function undoBlockDelete() {
-    if (pendingBlockDelete) {
-      clearTimeout(pendingBlockDelete);
-      pendingBlockDelete = null;
-      try {
-        GM_notification('Block list deletion cancelled.');
-      } catch (e) {}
-    }
-  }
-
-  /* ---------- ManagedList Tab ---------- */
 
   function renderManagedListTab(target, category, tabBar, content, tabs, tabContentMap) {
     var data = loadData();
@@ -1085,8 +1032,6 @@
     rebuildConfigUI();
   }
 
-  /* ==================== US3 - BOOKMARKLETS ==================== */
-
   function showChannelPicker() {
     var existing = document.querySelector('.ytcm-picker-overlay');
     if (existing) return;
@@ -1185,8 +1130,6 @@
     }
   }
 
-  /* ==================== CONFIG BUTTON IN YOUTUBE HEADER ==================== */
-
   function injectConfigButton() {
     var btn = document.getElementById('ytcm-config-btn');
     if (btn) return;
@@ -1210,8 +1153,6 @@
 
     container.parentNode.appendChild(btn);
   }
-
-  /* ==================== MUTATION OBSERVER ==================== */
 
   var observer = null;
 
@@ -1241,16 +1182,6 @@
     observer.observe(target, { childList: true, subtree: true });
     debugLog('MutationObserver started on', target.tagName);
   }
-
-  /* ==================== GM MENU COMMAND ==================== */
-
-  try {
-    GM_registerMenuCommand('Open Channel Manager', showConfigScreen);
-  } catch (e) {
-    console.warn('ytcm: Failed to register menu command:', e);
-  }
-
-  /* ==================== INITIALIZATION ==================== */
 
   function init() {
     injectStyles();
